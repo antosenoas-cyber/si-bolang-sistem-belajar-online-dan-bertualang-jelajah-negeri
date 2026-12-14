@@ -1,0 +1,8 @@
+{
+  "name": "Si Bolang (Jelajah Negeri)",
+  "description": "Game edukasi multiplayer jelajah 38 provinsi Indonesia dari Sabang sampai Merauke untuk siswa dengan dashboard guru, leaderboard real-time, chat terpantau, sertifikat A4, dan sinkronisasi Google Sheets (GAS).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
