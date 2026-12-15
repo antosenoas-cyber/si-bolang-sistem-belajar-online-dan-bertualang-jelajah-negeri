@@ -65,7 +65,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           resolve();
         };
         img.onerror = () => resolve();
-        img.src = '/assets/aistudio/image_c7b8a240.png';
+        img.src = `${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png`;
       });
 
       // Decorative double borders (coffee brown & gold)
@@ -268,7 +268,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
             {/* Indonesian Map Background */}
             <div
               className="pointer-events-none absolute inset-0 opacity-25 bg-center bg-no-repeat bg-contain"
-              style={{ backgroundImage: `url('/assets/aistudio/image_c7b8a240.png')` }}
+              style={{ backgroundImage: `url('${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png')` }}
             />
             {/* Inner Gold Frame */}
             <div className="pointer-events-none absolute inset-3 rounded-xl border-2 border-[#D99B26]" />
