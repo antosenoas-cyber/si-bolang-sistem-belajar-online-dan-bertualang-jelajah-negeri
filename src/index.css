@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: 'Fredoka', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --color-cream-50: #FFFDF8;
+  --color-cream-100: #FDF6E9;
+  --color-cream-200: #FAF0DD;
+  --color-cream-300: #F4E4C9;
+  --color-cream-400: #E8D0A9;
+
+  --color-coffee-950: #24130A;
+  --color-coffee-900: #2B1810;
+  --color-coffee-800: #3A2213;
+  --color-coffee-700: #4A2E1B;
+  --color-coffee-600: #6F4528;
+  --color-coffee-500: #8B5A33;
+  --color-coffee-400: #B47E50;
+  --color-coffee-300: #D4AA7D;
+}
+
+:root {
+  color-scheme: light;
+  background-color: #FDF6E9;
+  color: #2B1810;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: #FDF6E9;
+  color: #2B1810;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Fredoka', system-ui, sans-serif;
+}
+
+/* Modern Skeuomorphism — Duolingo ABC Tactile Surfaces */
+.surface-parchment {
+  background: linear-gradient(180deg, #FFFDF8 0%, #FAF0DD 100%);
+  border: 2px solid #E5CCA4;
+  box-shadow:
+    0 6px 0 #DFC092,
+    0 12px 24px rgba(58, 34, 19, 0.12),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+.surface-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FDF6E9 100%);
+  border: 2px solid #E8D0A9;
+  box-shadow:
+    0 4px 0 #DEC094,
+    0 8px 18px rgba(58, 34, 19, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.surface-wood-header {
+  background: linear-gradient(180deg, #6F4528 0%, #4A2E1B 100%);
+  border-bottom: 4px solid #321D0F;
+  box-shadow:
+    0 4px 14px rgba(43, 24, 16, 0.25),
+    inset 0 1px 0 rgba(255, 226, 184, 0.22);
+}
+
+.input-skeuo {
+  background-color: #FFFDF9;
+  border: 2px solid #DFC092;
+  color: #2B1810;
+  box-shadow: inset 0 2px 4px rgba(74, 46, 27, 0.08);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.input-skeuo:focus {
+  outline: none;
+  border-color: #8B5A33;
+  box-shadow:
+    inset 0 2px 4px rgba(74, 46, 27, 0.06),
+    0 0 0 3px rgba(139, 90, 51, 0.2);
+}
+
+/* Tactile 3D Rounded Buttons */
+.btn-tactile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  border-radius: 1.125rem;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-tactile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn-coffee {
+  background: linear-gradient(180deg, #7C4D2B 0%, #5B361D 100%);
+  color: #FFFDF8;
+  border: 2px solid #432613;
+  box-shadow:
+    0 5px 0 #3A2010,
+    0 8px 14px rgba(58, 34, 19, 0.22),
+    inset 0 2px 0 rgba(255, 232, 200, 0.28);
+}
+
+.btn-coffee:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-coffee:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #3A2010,
+    0 3px 6px rgba(58, 34, 19, 0.18),
+    inset 0 2px 0 rgba(255, 232, 200, 0.2);
+}
+
+.btn-cream {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F7E8CF 100%);
+  color: #3A2213;
+  border: 2px solid #D9B785;
+  box-shadow:
+    0 4px 0 #CFA66C,
+    0 6px 12px rgba(58, 34, 19, 0.08),
+    inset 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+.btn-cream:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCF3E3 100%);
+}
+
+.btn-cream:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 2px 0 #CFA66C,
+    0 2px 4px rgba(58, 34, 19, 0.08);
+}
+
+.btn-emerald {
+  background: linear-gradient(180deg, #2EBD6B 0%, #1F9B54 100%);
+  color: #FFFFFF;
+  border: 2px solid #15773E;
+  box-shadow:
+    0 5px 0 #136B37,
+    0 8px 14px rgba(31, 155, 84, 0.22),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn-emerald:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #136B37,
+    0 3px 6px rgba(31, 155, 84, 0.2);
+}
+
+.btn-amber {
+  background: linear-gradient(180deg, #FBBF24 0%, #E5980E 100%);
+  color: #2B1810;
+  border: 2px solid #B77406;
+  box-shadow:
+    0 5px 0 #A56704,
+    0 8px 14px rgba(183, 116, 6, 0.22),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-amber:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #A56704;
+}
+
+.btn-coral {
+  background: linear-gradient(180deg, #EF5350 0%, #D32F2F 100%);
+  color: #FFFFFF;
+  border: 2px solid #A41F1F;
+  box-shadow:
+    0 5px 0 #911818,
+    inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-coral:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #911818;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom thin parchment scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4E4C9;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: #B47E50;
+  border-radius: 999px;
+  border: 2px solid #F4E4C9;
+}
+
+@keyframes flight-dash-flow {
+  0% {
+    stroke-dashoffset: 16;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.flight-path-stream {
+  animation: flight-dash-flow 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print Styles for A4 Landscape Certificate */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #certificate-a4-printable,
+  #certificate-a4-printable * {
+    visibility: visible !important;
+  }
+  #certificate-a4-printable {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}
