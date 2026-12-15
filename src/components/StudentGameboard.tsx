@@ -715,7 +715,7 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
                 >
                   {/* Reference Indonesia Map Background cropped neatly around the archipelago */}
                   <img
-                    src="/assets/aistudio/image_c7b8a240.png"
+                    src={`${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png`}
                     alt="Peta NKRI Si Bolang"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center pointer-events-none"
