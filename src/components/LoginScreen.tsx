@@ -139,7 +139,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       {/* Subtle Indonesian Map Paper Backdrop */}
       <div
         className="pointer-events-none absolute inset-0 opacity-25 bg-center bg-no-repeat bg-contain"
-        style={{ backgroundImage: `url('/assets/aistudio/image_c7b8a240.png')` }}
+        style={{ backgroundImage: `url('${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png')` }}
       />
 
       {/* Top Wood Header */}
@@ -210,7 +210,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             {/* Map Mini Preview Card */}
             <div className="mt-6 pt-5 border-t-2 border-[#E8D0A9] flex items-center gap-4">
               <img
-                src="/assets/aistudio/image_c7b8a240.png"
+                src={`${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png`}
                 alt="Peta Nusantara Indonesia"
                 referrerPolicy="no-referrer"
                 className="w-24 h-16 object-cover rounded-xl border-2 border-[#C89B6E] shrink-0"
