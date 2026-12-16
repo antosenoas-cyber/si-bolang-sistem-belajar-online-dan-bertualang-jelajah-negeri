@@ -456,6 +456,7 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
                 </a>
               </div>
            ) : driveFileId ? (
+            <iframe
     src={`https://drive.google.com/file/d/${driveFileId}/preview`}
     title="Preview Materi"
     style={{ width: '100%', height: '600px', border: 'none' }}
