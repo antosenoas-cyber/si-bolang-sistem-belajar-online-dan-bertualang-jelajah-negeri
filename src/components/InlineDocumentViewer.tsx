@@ -14,7 +14,10 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-
+const getDriveFileId = (link: string) => {
+  const match = link.match(/\/d\/([^/]+)/);
+  return match ? match[1] : null;
+};
 interface InlineDocumentViewerProps {
   url: string;
   fileName?: string;
@@ -172,6 +175,8 @@ export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
   const cleanPath = url.split(/[?#]/)[0].toLowerCase();
   const cleanName = (fileName || '').toLowerCase();
   const isPdf = cleanPath.endsWith('.pdf') || cleanName.endsWith('.pdf');
+  const isDriveFile = url.includes('drive.google.com');
+const driveFileId = isDriveFile ? getDriveFileId(url) : null;
   const isDocx =
     cleanPath.endsWith('.docx') ||
     cleanPath.endsWith('.doc') ||
@@ -200,6 +205,7 @@ export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
   }, [isPdf, expanded]);
 
   useEffect(() => {
+    if (driveFileId) return;
     if (!isPdf) {
       setPdfDoc(null);
       setNumPages(0);
@@ -449,7 +455,13 @@ export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
                   <span>Unduh PDF</span>
                 </a>
               </div>
-            ) : pdfDoc ? (
+           ) : driveFileId ? (
+    src={`https://drive.google.com/file/d/${driveFileId}/preview`}
+    title="Preview Materi"
+    style={{ width: '100%', height: '600px', border: 'none' }}
+    allowFullScreen
+  />
+) : pdfDoc ? (
               <div className="flex flex-col items-center gap-5">
                 {pagesToRender.map((pageNum) => (
                   <PdfPageCanvas
