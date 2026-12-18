@@ -218,7 +218,13 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
     </div>
   );
 };
-
+function getDirectPdfUrl(url: string) {
+  const match = url.match(/\/d\/([^\/\?]+)/) || url.match(/[?&]id=([^&]+)/);
+  if (match && url.includes('drive.google.com')) {
+    return `https://drive.google.com/uc?export=download&id=${match[1]}`;
+  }
+  return url;
+}
 export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
   url,
   fileName,
@@ -299,7 +305,7 @@ export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
 
     (async () => {
       try {
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(getDirectPdfUrl(url), { cache: 'no-store' });
         if (!res.ok) {
           throw new Error(`Berkas PDF tidak dapat dimuat dari server (HTTP ${res.status}).`);
         }
