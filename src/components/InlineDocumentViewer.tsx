@@ -458,10 +458,6 @@ if (url.includes('drive.google.com')) return;
   const docBoxClass = expanded
     ? 'max-h-none'
     : 'max-h-[480px] overflow-y-auto';
-
-  const pagesToRender = showAllPages
-    ? Array.from({ length: numPages }, (_, idx) => idx + 1)
-    : [currentPage];
 if (url.includes('drive.google.com')) {
   return (
     <div style={{ width: '100%', height: 600 }}>
@@ -472,6 +468,14 @@ if (url.includes('drive.google.com')) {
         title="Pratinjau Dokumen"
       />
     </div>
+  );
+}
+
+  const pagesToRender = showAllPages
+    ? Array.from({ length: numPages }, (_, idx) => idx + 1)
+    : [currentPage];
+
+  
   );
 }
 
