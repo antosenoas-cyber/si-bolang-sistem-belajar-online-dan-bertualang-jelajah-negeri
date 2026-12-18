@@ -458,18 +458,7 @@ if (url.includes('drive.google.com')) return;
   const docBoxClass = expanded
     ? 'max-h-none'
     : 'max-h-[480px] overflow-y-auto';
-if (url.includes('drive.google.com')) {
-  return (
-    <div style={{ width: '100%', height: 600 }}>
-      <iframe
-        src={getDrivePreviewUrl(url)}
-        style={{ width: '100%', height: '100%', border: 0 }}
-        allow="autoplay"
-        title="Pratinjau Dokumen"
-      />
-    </div>
-  );
-}
+
 
   const pagesToRender = showAllPages
     ? Array.from({ length: numPages }, (_, idx) => idx + 1)
