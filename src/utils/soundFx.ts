@@ -13,11 +13,15 @@ let sfxEnabled =
 let bgmEnabled =
   typeof window !== 'undefined' ? window.localStorage.getItem(BGM_STORAGE_KEY) !== 'false' : true;
 
+const THEME_SONG_URL = '/assets/aistudio/si_bolang_jelajah_negeri_99c70f83.mp3';
+
 let bgmTimer: ReturnType<typeof setInterval> | null = null;
 let bgmStep = 0;
 let nextStepTime = 0;
 let bgmPlaying = false;
 let autoUnlockBound = false;
+let themeAudio: HTMLAudioElement | null = null;
+let themeAudioBroken = false;
 
 const listeners = new Set<() => void>();
 function emitAudioChange() {
@@ -37,6 +41,24 @@ export function isSfxEnabled(): boolean {
 
 export function isBgmEnabled(): boolean {
   return bgmEnabled;
+}
+
+function ensureThemeAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || themeAudioBroken) return null;
+  if (!themeAudio) {
+    const audio = new Audio(THEME_SONG_URL);
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0.34;
+    audio.addEventListener('error', () => {
+      themeAudioBroken = true;
+      if (bgmEnabled && bgmPlaying) {
+        startSynthBgm();
+      }
+    });
+    themeAudio = audio;
+  }
+  return themeAudio;
 }
 
 function ensureAudioGraph(): AudioContext | null {
@@ -93,7 +115,7 @@ function scheduleBgmNote(
   osc.stop(startTime + duration + 0.02);
 }
 
-// 32-step (eighth-note) cheerful Indonesian Pentatonic/Major Kids Adventure Loop (~112 BPM)
+// 32-step (eighth-note) cheerful Indonesian Pentatonic/Major Kids Adventure Loop (~112 BPM) — Fallback if MP4 fails
 const STEP_SEC = 0.26;
 const MELODY_HZ = [
   523.25, 0, 659.25, 783.99, 880.0, 0, 783.99, 659.25,
@@ -137,30 +159,74 @@ function pumpBgmScheduler() {
   }
 }
 
-export function startBgm() {
+function stopSynthBgm() {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
+}
+
+function startSynthBgm() {
   if (!bgmEnabled) return;
   const ctx = ensureAudioGraph();
   if (!ctx) return;
-
   if (ctx.state === 'suspended') {
     ctx.resume().then(() => {
-      if (bgmEnabled && !bgmPlaying) startBgm();
+      if (bgmEnabled && themeAudioBroken && !bgmTimer) startSynthBgm();
     }).catch(() => {});
   }
-
-  if (bgmPlaying) return;
+  if (bgmTimer) return;
   bgmPlaying = true;
   nextStepTime = ctx.currentTime + 0.06;
   bgmTimer = setInterval(pumpBgmScheduler, 100);
   emitAudioChange();
 }
 
+export function startBgm() {
+  if (!bgmEnabled) return;
+
+  const audio = ensureThemeAudio();
+  if (audio && !themeAudioBroken) {
+    stopSynthBgm();
+    if (!audio.paused && bgmPlaying) return;
+    bgmPlaying = true;
+    emitAudioChange();
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          if (!bgmEnabled) {
+            audio.pause();
+            bgmPlaying = false;
+            emitAudioChange();
+          }
+        })
+        .catch((err: unknown) => {
+          const name = (err as { name?: string })?.name;
+          if (name === 'NotAllowedError') {
+            // Wait quietly for first user pointer/keyboard gesture
+            bgmPlaying = false;
+            emitAudioChange();
+            return;
+          }
+          themeAudioBroken = true;
+          if (bgmEnabled) {
+            startSynthBgm();
+          }
+        });
+    }
+    return;
+  }
+
+  startSynthBgm();
+}
+
 export function stopBgm() {
   bgmPlaying = false;
-  if (bgmTimer) {
-    clearInterval(bgmTimer);
-    bgmTimer = null;
+  if (themeAudio && !themeAudio.paused) {
+    themeAudio.pause();
   }
+  stopSynthBgm();
   emitAudioChange();
 }
 
@@ -203,12 +269,14 @@ export function initAutoBgmUnlock() {
   autoUnlockBound = true;
 
   const unlockHandler = () => {
-    const ctx = ensureAudioGraph();
-    if (ctx && bgmEnabled && !bgmPlaying) {
+    ensureAudioGraph();
+    if (bgmEnabled && !bgmPlaying) {
       startBgm();
     }
-    window.removeEventListener('pointerdown', unlockHandler);
-    window.removeEventListener('keydown', unlockHandler);
+    if (!bgmEnabled || (themeAudio && !themeAudio.paused) || bgmTimer) {
+      window.removeEventListener('pointerdown', unlockHandler);
+      window.removeEventListener('keydown', unlockHandler);
+    }
   };
 
   window.addEventListener('pointerdown', unlockHandler, { passive: true });
@@ -217,7 +285,7 @@ export function initAutoBgmUnlock() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (bgmPlaying) stopBgm();
-    } else if (bgmEnabled && audioCtx && audioCtx.state === 'running') {
+    } else if (bgmEnabled) {
       startBgm();
     }
   });

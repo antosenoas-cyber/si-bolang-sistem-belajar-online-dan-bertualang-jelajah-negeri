@@ -450,7 +450,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_EXTENSIONS.has(ext)) {
@@ -464,6 +464,25 @@ const upload = multer({
 // Express app
 const app = express();
 app.use(express.json({ limit: '4mb' }));
+
+// Serve PDF.js fonts, cmaps, wasm, and icc assets reliably in dev and prod
+const PDFJS_DIST_DIR = path.resolve(process.cwd(), 'node_modules/pdfjs-dist');
+for (const assetDir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
+  const localDir = path.join(PDFJS_DIST_DIR, assetDir);
+  if (fs.existsSync(localDir)) {
+    app.use(
+      `/pdfjs-assets/${assetDir}`,
+      express.static(localDir, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.wasm')) {
+            res.setHeader('Content-Type', 'application/wasm');
+          }
+        },
+      })
+    );
+  }
+}
 
 // Serve uploaded files safely with path confinement
 app.get('/uploads/:filename', (req, res) => {
@@ -487,6 +506,8 @@ app.get('/uploads/:filename', (req, res) => {
     res.setHeader('Content-Type', mimeMap[ext]);
   }
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   if (ext === '.pdf' || ext === '.jpg' || ext === '.jpeg' || ext === '.png' || ext === '.webp') {
     res.setHeader('Content-Disposition', 'inline');
   }
@@ -954,14 +975,25 @@ app.get('/api/game/state', requireAuth, (req: AuthedRequest, res) => {
 
 // ================= FILE UPLOAD ROUTE =================
 
-app.post('/api/upload', requireTeacher, upload.single('file'), (req, res) => {
-  if (!req.file) {
-    res.status(400).json({ error: 'Tidak ada berkas yang diunggah.' });
-    return;
-  }
-  res.json({
-    url: `/uploads/${req.file.filename}`,
-    originalName: req.file.originalname,
+app.post('/api/upload', requireTeacher, (req, res) => {
+  upload.single('file')(req, res, (err: unknown) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        res.status(400).json({ error: 'Ukuran berkas melebihi batas maksimal 25 MB.' });
+        return;
+      }
+      const message = err instanceof Error ? err.message : 'Gagal memproses unggahan berkas.';
+      res.status(400).json({ error: message });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: 'Tidak ada berkas yang diunggah.' });
+      return;
+    }
+    res.json({
+      url: `/uploads/${req.file.filename}`,
+      originalName: req.file.originalname,
+    });
   });
 });
 
@@ -1344,6 +1376,9 @@ app.put('/api/teacher/provinces/:id', requireTeacher, (req, res) => {
     studyDocumentUrl: body.studyDocumentUrl !== undefined ? body.studyDocumentUrl : existing.studyDocumentUrl,
     studyDocumentName: body.studyDocumentName !== undefined ? body.studyDocumentName : existing.studyDocumentName,
     lockStatus,
+    guideName: body.guideName !== undefined ? String(body.guideName).trim() : existing.guideName,
+    guideAvatarUrl: body.guideAvatarUrl !== undefined ? body.guideAvatarUrl : existing.guideAvatarUrl,
+    guideGreeting: body.guideGreeting !== undefined ? String(body.guideGreeting).trim() : existing.guideGreeting,
   };
   db.provinces[idx] = updated;
   saveDatabase();

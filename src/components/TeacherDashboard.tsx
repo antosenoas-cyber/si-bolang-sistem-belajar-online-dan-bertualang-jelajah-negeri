@@ -41,12 +41,13 @@ import {
   StudentPlayer,
   TeacherAccountPublic,
 } from '../types.ts';
-import { MascotAvatar, StudentAvatarBadge } from './MascotAvatar.tsx';
+import { MascotAvatar, ProvinceGuideAvatar, StudentAvatarBadge } from './MascotAvatar.tsx';
 import { CertificateModal } from './CertificateModal.tsx';
 import { InlineDocumentViewer } from './InlineDocumentViewer.tsx';
 import { AudioToggleBar } from './AudioToggleBar.tsx';
 import { generateGasCode } from '../utils/gasTemplate.ts';
 import { playSuccessChime, playTapSound } from '../utils/soundFx.ts';
+import { resolveProvinceGuide } from '../utils/provinceGuide.ts';
 
 interface TeacherDashboardProps {
   token: string;
@@ -192,19 +193,30 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
   // Upload helper
   const uploadFile = async (file: File): Promise<{ url: string; originalName: string } | null> => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch('/api/upload', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: fd,
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      notify(data.error || 'Gagal mengunggah berkas.');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const text = await res.text();
+      let data: { error?: string; url?: string; originalName?: string } = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = {};
+      }
+      if (!res.ok || !data.url) {
+        notify(data.error || `Gagal mengunggah berkas (HTTP ${res.status}).`);
+        return null;
+      }
+      return { url: data.url, originalName: data.originalName || file.name };
+    } catch {
+      notify('Koneksi terputus saat mengunggah berkas.');
       return null;
     }
-    return { url: data.url, originalName: data.originalName };
   };
 
   // Ranked leaderboard merged with live online presence
@@ -1456,6 +1468,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                           playTapSound();
                           setSelectedProvId(p.id);
                           setProvDraft(null);
+                          setShowProvDocPreview(true);
                         }}
                         className={`px-3 py-2 rounded-xl border-2 text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer transition-all ${
                           active
@@ -1588,6 +1601,39 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {/* Sahabat Pemandu Wisata Preview (Mode A) */}
+                {(() => {
+                  const previewGuide = resolveProvinceGuide(currentProvObj);
+                  return (
+                    <div className="surface-card rounded-2xl p-4 bg-[#FFFDF8] flex flex-col sm:flex-row sm:items-center gap-4">
+                      <ProvinceGuideAvatar
+                        name={previewGuide.name}
+                        avatarUrl={previewGuide.avatarUrl}
+                        size="md"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="text-xs font-extrabold text-[#1F9B54] flex flex-wrap items-center gap-2">
+                          <span>Sahabat Pemandu Wisata</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#6F4528]">{previewGuide.title}</span>
+                          {!previewGuide.avatarUrl && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-[#9A5B04]">Avatar belum diunggah (pakai ilustrasi bawaan)</span>
+                            </>
+                          )}
+                        </div>
+                        <div className="font-display text-lg font-bold text-[#1E1008]">
+                          {previewGuide.name}
+                        </div>
+                        <p className="text-sm font-medium text-[#2B1810] leading-relaxed">
+                          “{previewGuide.greeting}”
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {(currentProvObj.provinceImage || currentProvObj.capitalImage) && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1782,6 +1828,99 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 </div>
 
                 <div className="space-y-4">
+                  {/* Sahabat Pemandu Wisata Editor & Avatar Upload */}
+                  {(() => {
+                    const resolvedGuide = resolveProvinceGuide(currentProvObj);
+                    return (
+                      <div className="surface-card rounded-2xl p-4 bg-[#FFFDF8] space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <ProvinceGuideAvatar
+                              name={resolvedGuide.name}
+                              avatarUrl={currentProvObj.guideAvatarUrl}
+                              size="md"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold text-[#1F9B54]">
+                                Sahabat Pemandu Wisata · {currentProvObj.name}
+                              </div>
+                              <div className="text-sm font-bold text-[#1E1008] truncate">
+                                {resolvedGuide.name}
+                              </div>
+                              <div className="text-xs font-semibold text-[#5B3E2B]">
+                                Avatar teman baru yang menemani & memandu siswa saat mengunjungi provinsi ini.
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <label className="btn-tactile btn-amber px-3.5 py-2 text-xs min-h-[42px] cursor-pointer whitespace-nowrap shrink-0">
+                              <ImagePlus className="w-4 h-4" />
+                              <span>{currentProvObj.guideAvatarUrl ? 'Ganti Avatar Sahabat' : 'Unggah Avatar Sahabat'}</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleUploadProvImage('guideAvatarUrl', f);
+                                  e.currentTarget.value = '';
+                                }}
+                              />
+                            </label>
+                            {currentProvObj.guideAvatarUrl && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const updated = { ...currentProvObj, guideAvatarUrl: '' };
+                                  setProvDraft(updated);
+                                  const ok = await persistProvincePayload(updated);
+                                  if (ok) {
+                                    playTapSound();
+                                    setProvDraft(null);
+                                    await onRefreshState();
+                                    notify('Avatar sahabat dikembalikan ke ilustrasi bawaan.');
+                                  }
+                                }}
+                                className="btn-tactile btn-coral px-3 py-2 text-xs min-h-[42px] whitespace-nowrap shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus Avatar</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#E8D0A9]">
+                          <div>
+                            <label className="block text-xs font-extrabold text-[#1E1008] mb-1">
+                              Nama Sahabat Pemandu Wisata
+                            </label>
+                            <input
+                              type="text"
+                              value={currentProvObj.guideName ?? ''}
+                              onChange={(e) => updateProvField('guideName', e.target.value)}
+                              placeholder={`Default: ${resolvedGuide.name}`}
+                              className="w-full min-h-[44px] px-3.5 rounded-xl input-skeuo text-sm font-bold text-[#1E1008]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-extrabold text-[#1E1008] mb-1">
+                              Sapaan Pemandu Saat Siswa Berkunjung
+                            </label>
+                            <input
+                              type="text"
+                              value={currentProvObj.guideGreeting ?? ''}
+                              onChange={(e) => updateProvField('guideGreeting', e.target.value)}
+                              placeholder="Kosongkan untuk sapaan ramah otomatis..."
+                              className="w-full min-h-[44px] px-3.5 rounded-xl input-skeuo text-sm font-medium text-[#1E1008]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {renderFieldWithImageBeside(
                     'Nama Provinsi',
                     currentProvObj.name,

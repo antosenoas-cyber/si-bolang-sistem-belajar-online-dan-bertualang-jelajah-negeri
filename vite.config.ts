@@ -6,7 +6,6 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -25,6 +24,17 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          const pdfjsDistRoot = path.resolve(__dirname, 'node_modules/pdfjs-dist');
+          const distPdfjsAssets = path.resolve(distDir, 'pdfjs-assets');
+          for (const folder of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
+            const srcFolder = path.join(pdfjsDistRoot, folder);
+            if (fs.existsSync(distDir) && fs.existsSync(srcFolder)) {
+              fs.cpSync(srcFolder, path.join(distPdfjsAssets, folder), {
+                recursive: true,
+                force: true,
+              });
+            }
           }
         },
       },

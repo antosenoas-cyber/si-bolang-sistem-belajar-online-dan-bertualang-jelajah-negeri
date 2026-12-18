@@ -6,6 +6,7 @@ import {
   FileText,
   Maximize2,
   Minimize2,
+  RotateCw,
   X,
   ZoomIn,
   ZoomOut,
@@ -13,11 +14,34 @@ import {
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-const getDriveFileId = (link: string) => {
-  const match = link.match(/\/d\/([^/]+)/);
-  return match ? match[1] : null;
-};
+const resolvedWorkerUrl =
+  typeof window !== 'undefined'
+    ? new URL(pdfWorkerUrl, window.location.origin).href
+    : pdfWorkerUrl;
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = resolvedWorkerUrl;
+
+function hasPdfSignature(bytes: Uint8Array): boolean {
+  const limit = Math.min(bytes.length, 1024);
+  for (let i = 0; i <= limit - 5; i++) {
+    if (
+      bytes[i] === 0x25 && // %
+      bytes[i + 1] === 0x50 && // P
+      bytes[i + 2] === 0x44 && // D
+      bytes[i + 3] === 0x46 && // F
+      bytes[i + 4] === 0x2d // -
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getPdfAssetUrl(folder: string): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return new URL(`/pdfjs-assets/${folder}/`, window.location.origin).href;
+}
+
 interface InlineDocumentViewerProps {
   url: string;
   fileName?: string;
@@ -44,9 +68,14 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
 }) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const activeTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
+  const activePromiseRef = useRef<Promise<void> | null>(null);
+
   // Immediately render first 5 pages; lazy-render remaining pages as user scrolls near them
   const [shouldRender, setShouldRender] = useState(pageNumber <= 5);
   const [rendering, setRendering] = useState(true);
+  const [pageError, setPageError] = useState('');
+  const [pageRetry, setPageRetry] = useState(0);
 
   useEffect(() => {
     if (shouldRender) return;
@@ -69,11 +98,25 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
   useEffect(() => {
     if (!shouldRender) return;
     let cancelled = false;
-    let renderTask: pdfjsLib.RenderTask | null = null;
 
     const renderPage = async () => {
       setRendering(true);
-      try {
+      setPageError('');
+
+      // Ensure any previous render on this exact canvas has fully settled before starting a new one
+      if (activeTaskRef.current) {
+        try {
+          activeTaskRef.current.cancel();
+        } catch {
+          // ignore
+        }
+      }
+      if (activePromiseRef.current) {
+        await activePromiseRef.current.catch(() => {});
+      }
+      if (cancelled) return;
+
+      const taskRun = (async () => {
         const page = await pdfDoc.getPage(pageNumber);
         if (cancelled) return;
 
@@ -89,25 +132,39 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
         const canvas = canvasRef.current;
         if (!canvas || cancelled) return;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) {
+          throw new Error('Konteks kanvas 2D tidak tersedia.');
+        }
 
-        canvas.width = Math.floor(renderViewport.width);
-        canvas.height = Math.floor(renderViewport.height);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        canvas.width = Math.max(1, Math.floor(renderViewport.width));
+        canvas.height = Math.max(1, Math.floor(renderViewport.height));
+        canvas.style.width = `${Math.max(1, Math.floor(viewport.width))}px`;
+        canvas.style.height = `${Math.max(1, Math.floor(viewport.height))}px`;
 
-        renderTask = page.render({
+        const renderTask = page.render({
           canvasContext: ctx,
           viewport: renderViewport,
           canvas,
         });
+        activeTaskRef.current = renderTask;
         await renderTask.promise;
+      })();
+
+      activePromiseRef.current = taskRun;
+
+      try {
+        await taskRun;
       } catch (err) {
         const name = (err as { name?: string })?.name;
         if (name !== 'RenderingCancelledException' && !cancelled) {
           console.error('PDF page render error:', err);
+          setPageError('Halaman ini gagal digambar.');
         }
       } finally {
+        activeTaskRef.current = null;
+        if (activePromiseRef.current === taskRun) {
+          activePromiseRef.current = null;
+        }
         if (!cancelled) setRendering(false);
       }
     };
@@ -116,30 +173,44 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
 
     return () => {
       cancelled = true;
-      if (renderTask) {
+      if (activeTaskRef.current) {
         try {
-          renderTask.cancel();
+          activeTaskRef.current.cancel();
         } catch {
           // ignore
         }
       }
     };
-  }, [pdfDoc, pageNumber, zoom, maxRenderWidth, shouldRender]);
+  }, [pdfDoc, pageNumber, zoom, maxRenderWidth, shouldRender, pageRetry]);
 
   return (
     <div ref={wrapperRef} className="relative flex flex-col items-center w-full">
       <div className="relative min-h-[220px] flex items-center justify-center">
-        {(!shouldRender || rendering) && (
+        {(!shouldRender || rendering) && !pageError && (
           <div className="px-4 py-8 text-xs font-bold text-[#6F4528] bg-white/80 rounded-lg border border-[#DFC092]">
             Memuat halaman {pageNumber} dari {totalPages}...
           </div>
         )}
-        <canvas
-          ref={canvasRef}
-          className={`rounded-lg shadow-md border border-[#DFC092] bg-white max-w-full ${
-            !shouldRender ? 'hidden' : ''
-          }`}
-        />
+        {pageError ? (
+          <div className="px-4 py-6 rounded-lg border border-[#DFC092] bg-white text-center space-y-2">
+            <div className="text-xs font-bold text-[#8C1D18]">{pageError}</div>
+            <button
+              type="button"
+              onClick={() => setPageRetry((n) => n + 1)}
+              className="btn-tactile btn-cream px-3 py-1 text-xs min-h-[32px]"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+              <span>Muat Ulang Halaman</span>
+            </button>
+          </div>
+        ) : (
+          <canvas
+            ref={canvasRef}
+            className={`rounded-lg shadow-md border border-[#DFC092] bg-white max-w-full ${
+              !shouldRender ? 'hidden' : ''
+            }`}
+          />
+        )}
       </div>
       <div className="mt-1.5 text-[11px] font-bold text-[#6F4528]">
         Halaman {pageNumber} / {totalPages}
@@ -159,7 +230,6 @@ export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
   const [paragraphs, setParagraphs] = useState<string[]>([]);
   const [loadingDoc, setLoadingDoc] = useState(false);
   const [docError, setDocError] = useState('');
-  // Inside Province Study Modal (compact=false), expand full document height naturally by default so every page is visible as user scrolls
   const [expanded, setExpanded] = useState(!compact);
 
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
@@ -169,14 +239,16 @@ export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
   const [pdfZoom, setPdfZoom] = useState(1);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [containerWidth, setContainerWidth] = useState(640);
   const pdfContainerRef = useRef<HTMLDivElement | null>(null);
 
   const cleanPath = url.split(/[?#]/)[0].toLowerCase();
   const cleanName = (fileName || '').toLowerCase();
-  const isPdf = cleanPath.endsWith('.pdf') || cleanName.endsWith('.pdf');
-  const isDriveFile = url.includes('drive.google.com');
-const driveFileId = isDriveFile ? getDriveFileId(url) : null;
+  const isPdf =
+    cleanPath.endsWith('.pdf') ||
+    cleanName.endsWith('.pdf') ||
+    url.toLowerCase().startsWith('data:application/pdf');
   const isDocx =
     cleanPath.endsWith('.docx') ||
     cleanPath.endsWith('.doc') ||
@@ -193,8 +265,9 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
     if (!el) return;
 
     const updateWidth = () => {
-      if (el.clientWidth > 0) {
-        setContainerWidth(el.clientWidth);
+      const next = el.clientWidth;
+      if (next > 0) {
+        setContainerWidth((prev) => (Math.abs(next - prev) >= 6 ? next : prev));
       }
     };
     updateWidth();
@@ -205,7 +278,6 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
   }, [isPdf, expanded]);
 
   useEffect(() => {
-    if (driveFileId) return;
     if (!isPdf) {
       setPdfDoc(null);
       setNumPages(0);
@@ -216,6 +288,10 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
     let cancelled = false;
     let loadingTask: pdfjsLib.PDFDocumentLoadingTask | null = null;
     let loadedDoc: pdfjsLib.PDFDocumentProxy | null = null;
+
+    // Clear stale PDF document immediately so canvases never reference a destroyed transport
+    setPdfDoc(null);
+    setNumPages(0);
     setPdfLoading(true);
     setPdfError('');
     setCurrentPage(1);
@@ -223,28 +299,103 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
 
     (async () => {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) {
-          throw new Error('Berkas PDF tidak dapat dimuat dari server.');
+          throw new Error(`Berkas PDF tidak dapat dimuat dari server (HTTP ${res.status}).`);
         }
+
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (contentType.includes('text/html')) {
+          throw new Error('Server mengembalikan halaman HTML, bukan berkas PDF.');
+        }
+
         const buffer = await res.arrayBuffer();
         if (cancelled) return;
 
-        loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
-        loadedDoc = await loadingTask.promise;
+        const pdfBytes = new Uint8Array(buffer);
+        if (pdfBytes.length < 5 || !hasPdfSignature(pdfBytes)) {
+          throw new Error('Berkas yang diterima bukan dokumen PDF yang valid.');
+        }
+
+        const baseOpts = {
+          cMapUrl: getPdfAssetUrl('cmaps'),
+          cMapPacked: true,
+          standardFontDataUrl: getPdfAssetUrl('standard_fonts'),
+          wasmUrl: getPdfAssetUrl('wasm'),
+          iccUrl: getPdfAssetUrl('iccs'),
+        };
+
+        try {
+          loadingTask = pdfjsLib.getDocument({
+            data: pdfBytes.slice(),
+            ...baseOpts,
+          });
+          loadedDoc = await loadingTask.promise;
+        } catch (primaryErr) {
+          if (cancelled) return;
+          if (loadingTask) {
+            await loadingTask.destroy().catch(() => {});
+            loadingTask = null;
+          }
+
+          // Fallback: preload worker module on main thread and disable WASM/streaming if Worker or WASM failed
+          try {
+            const globalObj = globalThis as Record<string, unknown>;
+            if (!globalObj.pdfjsWorker) {
+              const workerMod = await import(/* @vite-ignore */ resolvedWorkerUrl);
+              if (workerMod?.WorkerMessageHandler) {
+                globalObj.pdfjsWorker = workerMod;
+              }
+            }
+          } catch {
+            // proceed with disable flags even if manual worker preload didn't attach
+          }
+
+          if (cancelled) return;
+
+          try {
+            loadingTask = pdfjsLib.getDocument({
+              data: pdfBytes.slice(),
+              ...baseOpts,
+              useWasm: false,
+              disableRange: true,
+              disableStream: true,
+              disableAutoFetch: true,
+            });
+            loadedDoc = await loadingTask.promise;
+          } catch {
+            throw primaryErr;
+          }
+        }
+
         if (cancelled) {
-          await loadedDoc.cleanup();
+          if (loadingTask) {
+            await loadingTask.destroy().catch(() => {});
+          }
           return;
         }
+
         setPdfDoc(loadedDoc);
         setNumPages(loadedDoc.numPages);
         setShowAllPages(true);
       } catch (err) {
         if (!cancelled) {
           console.error('PDF load error:', err);
-          setPdfError(
-            'Gagal merender pratinjau PDF di layar. Gunakan tombol Unduh di atas untuk membuka berkas.'
-          );
+          const msg = err instanceof Error ? err.message : '';
+          const name = (err as { name?: string })?.name || '';
+          if (name === 'PasswordException') {
+            setPdfError(
+              'Berkas PDF ini dilindungi kata sandi sehingga tidak dapat dipratinjau. Gunakan tombol Unduh di atas.'
+            );
+          } else if (msg && !msg.includes('Unexpected')) {
+            setPdfError(
+              `Gagal merender pratinjau PDF (${msg}). Gunakan tombol Muat Ulang atau Unduh di atas.`
+            );
+          } else {
+            setPdfError(
+              'Gagal merender pratinjau PDF di layar. Gunakan tombol Muat Ulang atau Unduh di atas untuk membuka berkas.'
+            );
+          }
         }
       } finally {
         if (!cancelled) setPdfLoading(false);
@@ -256,11 +407,8 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
       if (loadingTask) {
         loadingTask.destroy().catch(() => {});
       }
-      if (loadedDoc) {
-        loadedDoc.cleanup().catch(() => {});
-      }
     };
-  }, [url, isPdf]);
+  }, [url, isPdf, reloadKey]);
 
   useEffect(() => {
     if (!isDocx) {
@@ -300,8 +448,6 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
     };
   }, [url, isDocx, token]);
 
-  // When expanded (default inside Province Study Modal), render natural flow height so ALL pages scroll seamlessly without inner scroll trap.
-  // When compact (on main Gameboard), cap at a generous scrollable height with an obvious "Tampilkan Penuh" toggle.
   const pdfBoxClass = expanded
     ? 'max-h-none overflow-x-auto'
     : 'max-h-[620px] overflow-auto';
@@ -445,28 +591,31 @@ const driveFileId = isDriveFile ? getDriveFileId(url) : null;
               </div>
             ) : pdfError ? (
               <div className="py-10 flex flex-col items-center justify-center text-center p-4 gap-3">
-                <div className="text-sm font-semibold text-[#8C1D18]">{pdfError}</div>
-                <a
-                  href={url}
-                  download={fileName || true}
-                  className="btn-tactile btn-coffee px-4 py-2 text-xs min-h-[40px]"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Unduh PDF</span>
-                </a>
+                <div className="text-sm font-semibold text-[#8C1D18] max-w-md">{pdfError}</div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReloadKey((k) => k + 1)}
+                    className="btn-tactile btn-cream px-4 py-2 text-xs min-h-[40px]"
+                  >
+                    <RotateCw className="w-4 h-4" />
+                    <span>Muat Ulang</span>
+                  </button>
+                  <a
+                    href={url}
+                    download={fileName || true}
+                    className="btn-tactile btn-coffee px-4 py-2 text-xs min-h-[40px]"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Unduh PDF</span>
+                  </a>
+                </div>
               </div>
-           ) : driveFileId ? (
-            <iframe
-    src={`https://drive.google.com/file/d/${driveFileId}/preview`}
-    title="Preview Materi"
-    style={{ width: '100%', height: '600px', border: 'none' }}
-    allowFullScreen
-  />
-) : pdfDoc ? (
+            ) : pdfDoc ? (
               <div className="flex flex-col items-center gap-5">
                 {pagesToRender.map((pageNum) => (
                   <PdfPageCanvas
-                    key={`${url}-${pageNum}`}
+                    key={`${url}-${reloadKey}-${pageNum}`}
                     pdfDoc={pdfDoc}
                     pageNumber={pageNum}
                     totalPages={numPages}

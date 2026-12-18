@@ -32,10 +32,11 @@ import {
   QuizQuestion,
   StudentPlayer,
 } from '../types.ts';
-import { StudentAvatarBadge } from './MascotAvatar.tsx';
+import { ProvinceGuideAvatar, StudentAvatarBadge } from './MascotAvatar.tsx';
 import { CertificateModal } from './CertificateModal.tsx';
 import { InlineDocumentViewer } from './InlineDocumentViewer.tsx';
 import { AudioToggleBar } from './AudioToggleBar.tsx';
+import { resolveProvinceGuide } from '../utils/provinceGuide.ts';
 import {
   playChatPopSound,
   playErrorSound,
@@ -195,6 +196,9 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
   const [passportIslandFilter, setPassportIslandFilter] = useState<string>('ALL');
   const [activeFlight, setActiveFlight] = useState<FlightTransition | null>(null);
   const [hoveredProvince, setHoveredProvince] = useState<ProvinceProfile | null>(null);
+  const [guideTopic, setGuideTopic] = useState<'intro' | 'highlight' | 'foodAndArt'>('intro');
+
+  const studentFirstName = student.name.trim().split(/\s+/)[0] || student.name;
 
   const mapScrollRef = useRef<HTMLDivElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -364,6 +368,7 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
     setSelectedProvince(prov);
     setModalMode('study');
     setShowModalDoc(true);
+    setGuideTopic('intro');
     setQuizIndex(0);
     setSelectedAnswers([]);
     setQuizOutcome(null);
@@ -613,36 +618,61 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
         {activeTab === 'map' && (
           <div className="space-y-4">
             {/* Compact Mission Strip */}
-            <div className="surface-card rounded-2xl p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-[#FBBF24] border-2 border-[#4A2E1B] flex items-center justify-center text-xl shrink-0 shadow-[0_3px_0_#A56704]">
-                  {currentProvince?.iconEmoji || '🧭'}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#6F4528]">
-                    {student.finishedAt
-                      ? 'Misi Nusantara Selesai!'
-                      : `Tujuan Aktif (${currentOrder}/38)`}
+            {(() => {
+              const activeGuide = currentProvince
+                ? resolveProvinceGuide(currentProvince, studentFirstName)
+                : null;
+              return (
+                <div className="surface-card rounded-2xl p-3.5 md:p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {activeGuide ? (
+                      <ProvinceGuideAvatar
+                        name={activeGuide.name}
+                        avatarUrl={activeGuide.avatarUrl}
+                        size="sm"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 rounded-2xl bg-[#FBBF24] border-2 border-[#4A2E1B] flex items-center justify-center text-xl shrink-0 shadow-[0_3px_0_#A56704]">
+                        {currentProvince?.iconEmoji || '🧭'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#6F4528] flex flex-wrap items-center gap-1.5">
+                        <span>
+                          {student.finishedAt
+                            ? 'Misi Nusantara Selesai!'
+                            : `Tujuan Aktif (${currentOrder}/38)`}
+                        </span>
+                        {activeGuide && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[#1F9B54] truncate">
+                              Pemandu: {activeGuide.name}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <div className="font-display text-base md:text-lg font-bold text-[#2B1810] truncate">
+                        {currentProvince?.name} — Ibu Kota {currentProvince?.capital}
+                      </div>
+                    </div>
                   </div>
-                  <div className="font-display text-base md:text-lg font-bold text-[#2B1810] truncate">
-                    {currentProvince?.name} — Ibu Kota {currentProvince?.capital}
-                  </div>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2">
-                {currentProvince && (
-                  <button
-                    type="button"
-                    onClick={() => handleTapProvince(currentProvince)}
-                    className="btn-tactile btn-emerald px-4 py-2 text-sm min-h-[44px]"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    <span>Buka Provinsi Ini</span>
-                  </button>
-                )}
-              </div>
-            </div>
+                  <div className="flex items-center gap-2">
+                    {currentProvince && (
+                      <button
+                        type="button"
+                        onClick={() => handleTapProvince(currentProvince)}
+                        className="btn-tactile btn-emerald px-4 py-2 text-sm min-h-[44px]"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Temui Pemandu & Belajar</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Interactive Map Board Container */}
             <div className="surface-parchment rounded-3xl p-2.5 md:p-4 relative">
@@ -715,7 +745,7 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
                 >
                   {/* Reference Indonesia Map Background cropped neatly around the archipelago */}
                   <img
-                    src={`${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png`}
+                    src="/assets/aistudio/image_c7b8a240.png"
                     alt="Peta NKRI Si Bolang"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center pointer-events-none"
@@ -1327,14 +1357,20 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 surface-card rounded-2xl p-3 text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 surface-card rounded-2xl p-3 text-center">
                   <div className="px-2">
                     <div className="text-[11px] font-bold text-[#6F4528]">Stempel</div>
                     <div className="font-display text-lg font-bold text-[#2B1810] tabular-nums">
                       {attemptedSet.size}/38
                     </div>
                   </div>
-                  <div className="px-2 border-x border-[#E8D0A9]">
+                  <div className="px-2 sm:border-l border-[#E8D0A9]">
+                    <div className="text-[11px] font-bold text-[#6F4528]">Sahabat Daerah</div>
+                    <div className="font-display text-lg font-bold text-[#6F4528] tabular-nums">
+                      {attemptedSet.size}/38
+                    </div>
+                  </div>
+                  <div className="px-2 sm:border-x border-[#E8D0A9]">
                     <div className="text-[11px] font-bold text-[#6F4528]">Lencana Pulau</div>
                     <div className="font-display text-lg font-bold text-[#1F9B54] tabular-nums">
                       {unlockedIslandCount}/7
@@ -1533,29 +1569,52 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
                             </div>
                           )}
 
-                          {/* Souvenirs Info */}
-                          <div className="text-xs space-y-1 pt-1 border-t border-[#EAD3AD]">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-[#6F4528]">Oleh-Oleh Kuliner:</span>
-                              <span className="font-extrabold text-[#2B1810] text-right truncate">
-                                {collected ? prov.traditionalFood : '???'}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-[#6F4528]">Cenderamata Adat:</span>
-                              <span className="font-extrabold text-[#2B1810] text-right truncate">
-                                {collected ? prov.traditionalClothes : '???'}
-                              </span>
-                            </div>
-                            {attempt && (
-                              <div className="flex items-center justify-between gap-2 text-[#1F9B54] font-bold">
-                                <span>Rekap Kuis:</span>
-                                <span className="tabular-nums">
-                                  {attempt.correctCount}/{attempt.totalQuestions} Benar
-                                </span>
+                          {/* Sahabat Pemandu & Souvenirs Info */}
+                          {(() => {
+                            const provGuide = resolveProvinceGuide(prov, studentFirstName);
+                            return (
+                              <div className="text-xs space-y-1.5 pt-2 border-t border-[#EAD3AD]">
+                                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#F4E4C9]">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <ProvinceGuideAvatar
+                                      name={provGuide.name}
+                                      avatarUrl={provGuide.avatarUrl}
+                                      size="xs"
+                                      className={!collected ? 'opacity-65 grayscale-[35%]' : ''}
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="text-[10px] font-bold text-[#6F4528]">
+                                        Sahabat Pemandu
+                                      </div>
+                                      <div className="font-extrabold text-[#2B1810] truncate">
+                                        {collected ? provGuide.name : `Menunggu di ${prov.name}`}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-[#6F4528]">Oleh-Oleh Kuliner:</span>
+                                  <span className="font-extrabold text-[#2B1810] text-right truncate">
+                                    {collected ? prov.traditionalFood : '???'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-bold text-[#6F4528]">Cenderamata Adat:</span>
+                                  <span className="font-extrabold text-[#2B1810] text-right truncate">
+                                    {collected ? prov.traditionalClothes : '???'}
+                                  </span>
+                                </div>
+                                {attempt && (
+                                  <div className="flex items-center justify-between gap-2 text-[#1F9B54] font-bold">
+                                    <span>Rekap Kuis:</span>
+                                    <span className="tabular-nums">
+                                      {attempt.correctCount}/{attempt.totalQuestions} Benar
+                                    </span>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
+                            );
+                          })()}
                         </div>
 
                         <button
@@ -1939,6 +1998,84 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
             <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
               {modalMode === 'study' && (
                 <>
+                  {/* Sahabat Pemandu Wisata Interactive Welcome Card */}
+                  {(() => {
+                    const guide = resolveProvinceGuide(selectedProvince, studentFirstName);
+                    const speechText = guide.tourTopics[guideTopic];
+                    return (
+                      <div className="surface-card rounded-2xl p-4 md:p-5 bg-gradient-to-br from-[#FFFDF8] to-[#FAF0DD] space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                          <div className="flex items-center gap-3 sm:block shrink-0">
+                            <ProvinceGuideAvatar
+                              name={guide.name}
+                              avatarUrl={guide.avatarUrl}
+                              size="lg"
+                            />
+                            <div className="sm:hidden min-w-0">
+                              <div className="text-xs font-extrabold text-[#1F9B54]">
+                                Sahabat Pemandu Wisata
+                              </div>
+                              <div className="font-display text-lg font-bold text-[#2B1810] truncate">
+                                {guide.name}
+                              </div>
+                              <div className="text-xs font-semibold text-[#6F4528] truncate">
+                                {guide.title}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex-1 min-w-0 space-y-2.5">
+                            <div className="hidden sm:flex flex-wrap items-center gap-2">
+                              <span className="font-display text-lg font-bold text-[#2B1810]">
+                                {guide.name}
+                              </span>
+                              <span aria-hidden="true" className="text-[#8B5A33]">·</span>
+                              <span className="text-xs font-extrabold text-[#1F9B54]">
+                                Sahabat Pemandu Wisata
+                              </span>
+                              <span aria-hidden="true" className="text-[#8B5A33]">·</span>
+                              <span className="text-xs font-semibold text-[#6F4528]">
+                                {guide.title}
+                              </span>
+                            </div>
+
+                            <div className="rounded-2xl bg-white border-2 border-[#D9B785] px-4 py-3 shadow-[0_3px_0_#E8D0A9]">
+                              <p className="text-sm md:text-base font-semibold text-[#1E1008] leading-relaxed">
+                                “{speechText}”
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(
+                                [
+                                  { id: 'intro' as const, label: 'Sapaan Pemandu' },
+                                  { id: 'highlight' as const, label: 'Info Adat & Bahasa' },
+                                  { id: 'foodAndArt' as const, label: 'Kuliner & Seni' },
+                                ] as const
+                              ).map((topic) => (
+                                <button
+                                  key={topic.id}
+                                  type="button"
+                                  onClick={() => {
+                                    playChatPopSound();
+                                    setGuideTopic(topic.id);
+                                  }}
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[34px] ${
+                                    guideTopic === topic.id
+                                      ? 'bg-[#4A2E1B] text-[#FFFDF8] border-[#24130A]'
+                                      : 'bg-white text-[#2B1810] border-[#DFC092] hover:bg-[#FAF0DD]'
+                                  }`}
+                                >
+                                  {topic.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Province Header Media Row */}
                   {(selectedProvince.provinceImage || selectedProvince.capitalImage) && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2091,7 +2228,25 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
               )}
 
               {modalMode === 'quiz' && activeQuizzes[quizIndex] && (
-                <div className="space-y-5">
+                <div className="space-y-4">
+                  {/* Tour Guide Cheering Strip */}
+                  {(() => {
+                    const guide = resolveProvinceGuide(selectedProvince, studentFirstName);
+                    return (
+                      <div className="rounded-2xl bg-[#FFF8E6] border border-[#DFC092] px-3.5 py-2.5 flex items-center gap-3">
+                        <ProvinceGuideAvatar
+                          name={guide.name}
+                          avatarUrl={guide.avatarUrl}
+                          size="xs"
+                        />
+                        <div className="text-xs font-semibold text-[#3A2213] leading-snug">
+                          <span className="font-extrabold text-[#2B1810]">{guide.name}:</span>{' '}
+                          “Semangat {studentFirstName}! Ingat baik-baik budaya {selectedProvince.name} yang baru kita pelajari ya!”
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   <div className="flex items-center justify-between gap-3">
                     <div className="text-xs font-bold text-[#6F4528]">
                       Pertanyaan {quizIndex + 1} dari {activeQuizzes.length} ·{' '}
@@ -2188,6 +2343,22 @@ export const StudentGameboard: React.FC<StudentGameboardProps> = ({
                     <p className="text-xs font-bold text-[#6F4528] mt-1">
                       Kuis provinsi ini telah tercatat di Leaderboard & Paspor (pertanyaan tidak dapat diulang).
                     </p>
+                    {(() => {
+                      const guide = resolveProvinceGuide(selectedProvince, studentFirstName);
+                      return (
+                        <div className="mt-3 pt-3 border-t border-black/10 flex items-center justify-center gap-2.5 text-left">
+                          <ProvinceGuideAvatar
+                            name={guide.name}
+                            avatarUrl={guide.avatarUrl}
+                            size="xs"
+                          />
+                          <div className="text-xs font-semibold text-[#2B1810]">
+                            <span className="font-extrabold">{guide.name}</span> resmi menjadi{' '}
+                            <span className="font-extrabold text-[#1F9B54]">Sahabat Pemandu Wisata</span> di Paspor Budayamu!
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Souvenir & Island Badge Celebration */}

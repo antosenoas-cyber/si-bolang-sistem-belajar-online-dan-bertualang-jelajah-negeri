@@ -51,6 +51,9 @@ export interface ProvinceProfile {
   studyDocumentUrl?: string;
   studyDocumentName?: string;
   lockStatus?: ProvinceLockStatus;
+  guideName?: string;
+  guideAvatarUrl?: string;
+  guideGreeting?: string;
 }
 
 export interface ProvinceAttemptRecord {

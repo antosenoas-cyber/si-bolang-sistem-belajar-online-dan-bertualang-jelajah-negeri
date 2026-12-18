@@ -133,3 +133,88 @@ export const StudentAvatarBadge: React.FC<StudentAvatarBadgeProps> = ({
     </div>
   );
 };
+
+interface ProvinceGuideAvatarProps {
+  name: string;
+  avatarUrl?: string;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+const GUIDE_SIZE = {
+  xs: 'w-8 h-8',
+  sm: 'w-11 h-11',
+  md: 'w-16 h-16',
+  lg: 'w-20 h-20 md:w-24 md:h-24',
+};
+
+export const ProvinceGuideAvatar: React.FC<ProvinceGuideAvatarProps> = ({
+  name,
+  avatarUrl,
+  size = 'md',
+  className = '',
+}) => {
+  return (
+    <div
+      className={`relative rounded-full overflow-hidden shrink-0 border-3 border-[#4A2E1B] bg-gradient-to-b from-[#FEF3C7] to-[#E5B873] shadow-[0_4px_0_#3A2213,0_8px_16px_rgba(43,24,16,0.18)] ${GUIDE_SIZE[size]} ${className}`}
+    >
+      {avatarUrl ? (
+        <img
+          src={avatarUrl}
+          alt={`Sahabat Pemandu ${name}`}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <svg
+          viewBox="0 0 120 120"
+          className="w-full h-full"
+          aria-label={`Sahabat Pemandu ${name}`}
+        >
+          <defs>
+            <radialGradient id="guideBg" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stopColor="#E6F9EE" />
+              <stop offset="100%" stopColor="#9EDBB6" />
+            </radialGradient>
+            <radialGradient id="guideSkin" cx="45%" cy="35%" r="60%">
+              <stop offset="0%" stopColor="#F5C396" />
+              <stop offset="100%" stopColor="#D38C57" />
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#guideBg)" />
+          {/* Tour guide vest & shirt */}
+          <path d="M22 120 C26 90 94 90 98 120 Z" fill="#C97A2B" />
+          <path d="M40 93 L54 120 L66 120 L80 93 Z" fill="#FFFDF8" />
+          {/* Tour guide neckerchief */}
+          <path d="M45 90 Q60 105 75 90 L65 107 L55 107 Z" fill="#1F9B54" />
+          {/* Compass badge on vest */}
+          <circle cx="77" cy="107" r="6.5" fill="#FBBF24" stroke="#3A2213" strokeWidth="1.5" />
+          <circle cx="77" cy="107" r="2.2" fill="#3A2213" />
+          {/* Ears */}
+          <circle cx="29" cy="63" r="7.5" fill="#D5915B" />
+          <circle cx="91" cy="63" r="7.5" fill="#D5915B" />
+          {/* Face */}
+          <ellipse cx="60" cy="62" rx="30" ry="29" fill="url(#guideSkin)" />
+          {/* Hair */}
+          <path d="M29 53 Q40 28 60 31 Q80 28 91 53 Q77 41 60 42 Q43 41 29 53 Z" fill="#2B1810" />
+          {/* Eyes */}
+          <ellipse cx="48" cy="61" rx="5.8" ry="6.8" fill="#FFFFFF" />
+          <ellipse cx="72" cy="61" rx="5.8" ry="6.8" fill="#FFFFFF" />
+          <circle cx="49" cy="61" r="3.7" fill="#2B1810" />
+          <circle cx="71" cy="61" r="3.7" fill="#2B1810" />
+          <circle cx="50.5" cy="59.2" r="1.4" fill="#FFFFFF" />
+          <circle cx="72.5" cy="59.2" r="1.4" fill="#FFFFFF" />
+          {/* Cheeks & warm smile */}
+          <ellipse cx="38" cy="69" rx="4.5" ry="2.8" fill="#F08080" opacity="0.45" />
+          <ellipse cx="82" cy="69" rx="4.5" ry="2.8" fill="#F08080" opacity="0.45" />
+          <path d="M50 74 Q60 83 70 74" fill="none" stroke="#5A2A14" strokeWidth="3" strokeLinecap="round" />
+          {/* Friendly Nusantara headband / ikat */}
+          <path d="M31 46 Q60 37 89 46 L87 52 Q60 43 33 52 Z" fill="#FBBF24" stroke="#4A2E1B" strokeWidth="1.5" />
+          <circle cx="60" cy="43" r="3.5" fill="#E53935" />
+        </svg>
+      )}
+      <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-inset ring-white/40" />
+    </div>
+  );
+};
+

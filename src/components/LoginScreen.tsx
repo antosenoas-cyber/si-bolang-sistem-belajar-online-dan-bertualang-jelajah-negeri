@@ -139,7 +139,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       {/* Subtle Indonesian Map Paper Backdrop */}
       <div
         className="pointer-events-none absolute inset-0 opacity-25 bg-center bg-no-repeat bg-contain"
-        style={{ backgroundImage: `url('${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png')` }}
+        style={{ backgroundImage: `url('/assets/aistudio/image_c7b8a240.png')` }}
       />
 
       {/* Top Wood Header */}
@@ -210,7 +210,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             {/* Map Mini Preview Card */}
             <div className="mt-6 pt-5 border-t-2 border-[#E8D0A9] flex items-center gap-4">
               <img
-                src={`${import.meta.env.BASE_URL}assets/aistudio/image_c7b8a240.png`}
+                src="/assets/aistudio/image_c7b8a240.png"
                 alt="Peta Nusantara Indonesia"
                 referrerPolicy="no-referrer"
                 className="w-24 h-16 object-cover rounded-xl border-2 border-[#C89B6E] shrink-0"
@@ -322,6 +322,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                       <span>Aktivasi Pertama Akun Guru / Admin</span>
                     </div>
                     Buat username dan kata sandi Guru/Admin utama untuk pertama kali.
+                  </div>
+                ) : landing?.teacherUsesEnv ? (
+                  <div className="rounded-2xl bg-[#FAF0DD] border-2 border-[#DFC092] p-3.5 text-xs md:text-sm text-[#4A2E1B] font-medium flex items-start gap-2.5">
+                    <Lock className="w-4 h-4 text-[#6F4528] shrink-0 mt-0.5" />
+                    <span>
+                      Kata sandi Guru dikelola melalui Secrets/variabel server (<strong className="text-[#2B1810]">TEACHER_PASSWORD</strong>). Isi username (misal: <strong className="text-[#2B1810]">admin</strong>) beserta kata sandi tersebut.
+                    </span>
                   </div>
                 ) : (
                   <div className="rounded-2xl bg-[#FAF0DD] border-2 border-[#DFC092] p-3.5 text-xs md:text-sm text-[#4A2E1B] font-medium flex items-center gap-2.5">
