@@ -222,13 +222,17 @@ function getDirectPdfUrl(url: string) {
   const match = url.match(/\/d\/([^\/\?]+)/) || url.match(/[?&]id=([^&]+)/);
   if (match && url.includes('drive.google.com')) {
     return `https://drive.google.com/uc?export=download&id=${match[1]}`;
-  } 
   }
-  function getDrivePreviewUrl(url: string) {
-  const match = url.match(/\/d\/([^\/\?]+)/) || url.match(/[?&]id=([^&]+)/);
-  if (match) return `https://drive.google.com/file/d/${match[1]}/preview`;
   return url;
 }
+export const InlineDocumentViewer: React.FC<InlineDocumentViewerProps> = ({
+  url,
+  fileName,
+  token,
+  provinceName,
+  compact = false,
+  onClose,
+}) => {
   const [paragraphs, setParagraphs] = useState<string[]>([]);
   const [loadingDoc, setLoadingDoc] = useState(false);
   const [docError, setDocError] = useState('');
@@ -286,8 +290,7 @@ function getDirectPdfUrl(url: string) {
       setPdfError('');
       return;
     }
-    
-if (url.includes('drive.google.com')) return;
+
     let cancelled = false;
     let loadingTask: pdfjsLib.PDFDocumentLoadingTask | null = null;
     let loadedDoc: pdfjsLib.PDFDocumentProxy | null = null;
@@ -459,13 +462,9 @@ if (url.includes('drive.google.com')) return;
     ? 'max-h-none'
     : 'max-h-[480px] overflow-y-auto';
 
-
   const pagesToRender = showAllPages
     ? Array.from({ length: numPages }, (_, idx) => idx + 1)
     : [currentPage];
-
-  
-
 
   return (
     <div className="surface-card rounded-2xl p-3.5 md:p-4 bg-[#FFFDF8] space-y-3">
