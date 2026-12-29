@@ -187,13 +187,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 my-4">
                 <div className="flex flex-col items-center shrink-0">
                   <MascotAvatar
-                    imageUrl={landing?.settings.adminAvatarUrl}
-                    alt={landing?.settings.adminName || 'Si Bolang'}
+                    imageUrl={landing?.settings?.adminAvatarUrl}
+                    alt={landing?.settings?.adminName || 'Si Bolang'}
                     size="xl"
                     className="animate-[bounce_4s_ease-in-out_infinite]"
                   />
                   <span className="mt-2.5 text-xs font-bold text-[#4A2E1B]">
-                    {landing?.settings.adminName || 'Pak Guru Seno'}
+                    {landing?.settings?.adminName || 'Pak Guru Seno'}
                   </span>
                 </div>
 
