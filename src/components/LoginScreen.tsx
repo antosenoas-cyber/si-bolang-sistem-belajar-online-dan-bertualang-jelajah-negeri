@@ -201,7 +201,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 <div className="relative flex-1 bg-[#FFFFFF] border-2 border-[#D9B785] rounded-2xl p-4 shadow-[0_4px_0_#DFC092]">
                   <div className="hidden sm:block absolute -left-2.5 top-8 w-4 h-4 bg-[#FFFFFF] border-l-2 border-b-2 border-[#D9B785] rotate-45" />
                   <p className="text-sm md:text-base font-semibold text-[#2B1810] leading-relaxed">
-                    “{landing?.settings.welcomeBubbleText || 'Halo Petualang Cilik! Ayo jelajahi 38 provinsi dari Sabang sampai Merauke bersama Si Bolang!'}”
+                    “{landing?.settings?.welcomeBubbleText || 'Halo Petualang Cilik! Ayo jelajahi 38 provinsi dari Sabang sampai Merauke bersama Si Bolang!'}”
                   </p>
                 </div>
               </div>
